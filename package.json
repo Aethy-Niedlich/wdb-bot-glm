@@ -1,0 +1,13 @@
+{
+  "name": "wdb-bot-glm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A physics-planning bot for WeiRd DeAth BalL on bonk.io, tested against the real game core.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test test/",
+    "sim": "node sim/run.mjs --matches 10 --opponent chaser"
+  },
+  "license": "MIT"
+}
