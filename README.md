@@ -55,7 +55,7 @@ That is an honest description of what this bot is: **a defender**. It catches ro
 
 ## What it cannot do
 
-* **It cannot reliably throw the ball into the enemy net.** The ball trails the disc on a rope; releasing while it is behind sends it straight through the disc, and the centre ramps stop a ball that is rolled along the floor. The only safe release geometry is a "hammer" (drag, jump, reverse), and the timing window is narrow. The bot therefore releases only when the flight is provably safe and on target, which in practice is rare. This is the main open problem, documented with measurements in [`docs/engine-facts.md`](docs/engine-facts.md).
+* **It cannot reliably throw the ball into the enemy net.** The ball trails the disc on a rope; releasing while it is behind sends it straight through the disc, and the centre ramps stop a ball that is rolled along the floor. The intended technique — get above the ball, grapple it from behind, swing it over your own head and release when it is aimed at their net — is documented in [`docs/engine-facts.md`](docs/engine-facts.md), but the swing-back currently kills the disc before the ball can be lofted. The bot therefore releases only when the flight is provably safe and on target, which in practice is rare.
 * **It does not approach the ball while it sits on the centre spike.** The catch there happens in the air next to the barrier, and the landing is lethal. The bot deliberately waits for the ball to come off the spike.
 * **It identifies itself by probing.** The game does not say which disc is yours, so the bot holds a key for four ticks and watches which disc accelerates. In a room with more than two players this can pick the wrong disc; the team is then inferred from the kickoff side.
 
@@ -114,7 +114,7 @@ Node 20+ is enough; there are no npm dependencies.
 ## Install the userscript
 
 1. Install Tampermonkey or Violentmonkey.
-2. Open `dist/wdb-bot-glm.user.js` and create a new userscript with its contents (or install it from the repository).
+2. Build the userscript: `node tools/build.mjs` writes `dist/wdb-bot-glm.user.js`. Create a new userscript with that file's contents.
 3. Open a **private** WDB room on bonk.io and reload the page with the bot installed.
 4. The bot plays with **Arrow keys**, **X** for heavy and **Z** for grapple. If your keybinds are different, change `KEYS` in `src/60-main.js` and rebuild.
 
