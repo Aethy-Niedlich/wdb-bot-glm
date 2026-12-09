@@ -77,20 +77,29 @@
    * Simulate the disc under a fixed input mask for `ticks` ticks.
    * Used only for planning; the real engine does the actual movement.
    */
-  function simulateDisc(self, mask, ticks, sideSign) {
+  function simulateDisc(self, mask, ticks, sideSign, jumpSpec) {
     const A = WDB.A;
     let { x, y, vx, vy } = self;
     const path = [];
+    let upLeft = jumpSpec ? jumpSpec.upTicks : Infinity;
     for (let i = 0; i < ticks; i++) {
       const onFloor = y >= AR.floorY - CFG.discRadius - 0.08 && Math.abs(vy) < 4;
       let ax = 0;
       if (mask & A.LEFT) ax -= CFG.moveAccel;
       if (mask & A.RIGHT) ax += CFG.moveAccel;
       if (ax !== 0) vx = clamp(vx + ax * DT, -CFG.maxRunSpeed, CFG.maxRunSpeed);
-      else vx *= 0.9;                        // ground friction when idle
+      else if (onFloor) vx *= 0.9;            // ground friction when idle (not in the air)
 
-      if ((mask & A.UP) && onFloor) vy = -CFG.jumpImpulse;
-      vy += CFG.discGravity * DT;
+      if ((mask & A.UP) && onFloor) {
+        // Grappling the ground while jumping adds impulse; heavy adds more.
+        vy = jumpSpec ? jumpSpec.vy : -CFG.jumpImpulse;
+        if (!jumpSpec && (mask & A.GRAP)) vy = (mask & A.HEAVY) ? -CFG.jumpSuper : -CFG.jumpGrapple;
+        upLeft = jumpSpec ? jumpSpec.upTicks : Infinity;
+      }
+      // Holding up reduces gravity, which is what makes the high jumps high.
+      const upHeld = jumpSpec ? upLeft > 0 : !!(mask & A.UP);
+      if (upHeld) upLeft--;
+      vy += (upHeld ? CFG.discGravityUp : CFG.discGravity) * DT;
       x += vx * DT;
       y += vy * DT;
 
@@ -107,6 +116,28 @@
     return path;
   }
 
+  // The four ramps (two at the centre, two at the goal mouths) are solid and
+  // grappleable; near the centre spike they are often nearer than the ball.
+  const RAMPS = [
+    { x: 1.25, y: 39.58, w: 4.17, h: 1.67, a: 0.35 },
+    { x: 59.58, y: 39.58, w: 4.17, h: 1.67, a: -0.35 },
+    { x: 32.25, y: 39.58, w: 4.17, h: 1.67, a: 0.35 },
+    { x: 28.58, y: 39.58, w: 4.17, h: 1.67, a: -0.35 }
+  ];
+
+  function rampDist(x, y) {
+    let best = Infinity;
+    for (const r of RAMPS) {
+      const c = Math.cos(-r.a), s = Math.sin(-r.a);
+      const dx = x - r.x, dy = y - r.y;
+      const lx = dx * c - dy * s, ly = dx * s + dy * c;
+      const ex = Math.max(Math.abs(lx) - r.w / 2, 0);
+      const ey = Math.max(Math.abs(ly) - r.h / 2, 0);
+      best = Math.min(best, Math.hypot(ex, ey));
+    }
+    return best;
+  }
+
   /** Surface distance from a disc position to the nearest grappleable thing. */
   function grappleDistances(x, y, ball) {
     const R = CFG.discRadius;
@@ -117,7 +148,7 @@
     const ballD = ball ? Math.max(0, hyp(ball.x - x, ball.y - y) - CFG.ballRadius) : Infinity;
     // walls only count above the goal mouth; below it the mouth is open
     const walls = y < AR.goalMouthTopY ? Math.min(leftWall, rightWall) : Infinity;
-    return { ground: Math.max(0, ground), barrier: Math.max(0, barrier), walls: Math.max(0, walls), ball: ballD };
+    return { ground: Math.max(0, ground), barrier: Math.max(0, barrier), walls: Math.max(0, walls), ramps: rampDist(x, y), ball: ballD };
   }
 
   WDB.ballistics = { DT, stepBall, predictBall, grounded, simulateDisc, grappleDistances };

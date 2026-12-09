@@ -18,6 +18,9 @@
     discRadius: 1.0,
     ballRadius: 1.0417,
     jumpImpulse: 10,          // vy -= 10 when up is pressed on the ground
+    jumpGrapple: 13.5,        // UP + grapple: the rope adds impulse (measured 5.4 m)
+    jumpSuper: 23.33,         // UP + heavy + grapple: the super jump (measured 14.3 m)
+    discGravityUp: 8.1,       // gravity while up is held (measured; 20.1 otherwise)
     moveAccel: 12,            // m/s^2 on the ground
     maxRunSpeed: 8,           // terminal speed (linear damping)
     grappleRange: 10,         // surface distance

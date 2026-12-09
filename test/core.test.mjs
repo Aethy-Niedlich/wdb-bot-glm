@@ -29,7 +29,7 @@ test('a ball past the goal line is reported as a goal', () => {
 });
 
 test('a disc jump reaches about 2.5 m', () => {
-  const path = B.simulateDisc({ x: 40, y: 38.58, vx: 0, vy: 0 }, WDB.A.UP, 30, 1);
+  const path = B.simulateDisc({ x: 40, y: 38.58, vx: 0, vy: 0 }, WDB.A.UP, 30, 1, { vy: -10, upTicks: 1 });
   const min_y = Math.min(...path.map(p => p.y));
   assert.ok(38.58 - min_y > 2.2 && 38.58 - min_y < 2.8);
 });
