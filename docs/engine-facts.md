@@ -20,6 +20,14 @@ The world is 730 x 500 map pixels at 12 px/m, so 60.833 x 41.667 m, with y point
 * Horizontal push: **12 m/s²**; the terminal running speed is about **8 m/s**.
 * The jump only fires when `|vy| < 4` and a downward ray of `radius + 0.15` hits
   something. A disc that is climbing a ramp (vy about -4.7) cannot jump.
+* **Grapple jumps.** Grappling the ground while jumping adds impulse, and
+  holding up reduces gravity from 20 to **8.1 m/s²**. Measured apexes: plain up
+  2.3 m; up + grapple 5.4 m; up + grapple with up held 9.6 m; up + heavy +
+  grapple (the super jump) **14.3 m**. RuleBoss's constants agree: its jump
+  modes are -120, -135, -145 and -280 px/s, i.e. -10, -11.25, -12.1 and -23.3 m/s.
+* The four ramps (two beside the centre spike, two at the goal mouths) are
+  solid and grappleable. Near the spike they are often nearer than the ball,
+  which is why a low jump there grabs a ramp instead of the ball.
 
 ## The ball
 
@@ -73,17 +81,19 @@ The world is 730 x 500 map pixels at 12 px/m, so 60.833 x 41.667 m, with y point
   (blue). Team 2 spawns on the right and attacks the left cap zone; team 3 spawns
   on the left and attacks the right.
 
-## The throw problem (why the bot is a defender)
+## The throw problem (why the bot is still a defender)
 
-The ball is held on a rope of fixed length. Dragging it behind the disc and letting
-go sends the ball straight through the disc, because the ball is always on the far
+The ball is held on a rope of fixed length. Releasing it while it is behind the
+disc sends it straight through the disc, because the ball is always on the far
 side of the disc from the direction of travel. The measured drag speed reaches
-18 m/s, but the release is lethal unless the disc jumps at exactly the right moment.
+18 m/s, but a release from the floor is lethal unless the disc jumps at exactly
+the right moment.
 
-The only release geometry that is safe by construction is the "hammer": drag the
-ball toward the enemy goal, then jump and reverse. The ball keeps its momentum,
-passes under the jumping disc and ends up on the goal side, moving away from the
-disc. In testing this produced a 10-16 m/s release with the disc alive, but the
-ball then has to clear the centre ramps and the goal-mouth ramp, which needs about
-25 m/s with an upward component. The bot therefore releases only when the flight is
-provably safe and on target, and otherwise keeps the ball.
+The intended technique is the one a human uses: super-jump (14.3 m) to get above
+the ball, grapple it from behind, then swing it over the head and release on the
+upswing, when the ball is above the disc and its flight cannot come back through
+it. The four jump modes and a swing release planner are implemented, but two
+problems remain: the engine's weak air control carries a jumping disc into the
+ball during the spike grab, and the release planner's good windows are rare. The
+bot therefore releases only when the flight is provably safe and on target, and
+otherwise keeps the ball.

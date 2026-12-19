@@ -38,7 +38,7 @@ All matches are 1v1 on the official WeiRd DeAth BalL map, 60 s limit, both sides
 | chaser (runs at the ball, jumps, grabs) | 20 | 20 | 0 | 0 | 20 | 0 | 0 |
 | random keys | 20 | 12 | 0 | 8 | 12 | 0 | 0 |
 
-The bot never died and never conceded in these 60 matches. The wins against the chaser come from the game's own rule: the ball is lethal, so an opponent that walks into it dies and the other team scores. The bot's job is to be the team that does not touch it.
+The bot never died and never conceded in these 60 matches (re-verified after the jump-mode changes with 10 chaser, 6 random and 4 idle matches: same record, zero deaths). The wins against the chaser come from the game's own rule: the ball is lethal, so an opponent that walks into it dies and the other team scores. The bot's job is to be the team that does not touch it.
 
 That is an honest description of what this bot is: **a defender**. It catches rolling shots (the save scenario in `sim/scenario.mjs`), keeps the ball away from its own goal, and waits for the opponent to make the mistake. It is not yet a reliable scorer; see *What it cannot do* below.
 
@@ -48,15 +48,18 @@ That is an honest description of what this bot is: **a defender**. It catches ro
 
 * **Reads the exact state.** A `b2World.Step` wrapper reads every body's position and velocity after each simulation step, plus the joints. No pixel tracking, no guessing from the renderer.
 * **Predicts the ball.** The DeathBall falls at half gravity (10 m/s², measured), never bounces, and settles at 8 m/s when rolling. `src/20-ballistics.js` reproduces that, including the sticky walls and the open goal mouths.
-* **Plans a catch.** Every tick it simulates ~80 candidate movements (direction × jump timing × follow-through) against the predicted ball and picks the earliest one that puts the ball within grapple range while it is the nearest surface, without ever touching it.
+* **Plans a catch.** Every tick it simulates ~300 candidate movements (four jump modes × direction × timing × follow-through) against the predicted ball and picks the earliest one that puts the ball within grapple range while it is the nearest surface, without ever touching it.
+* **Uses the grapple jumps.** Plain up is a 2.3 m hop; up + grapple is 5.4 m; holding up makes it 9.6 m; up + heavy + grapple is the 14.3 m super jump. Holding up cuts gravity from 20 to 8.1 m/s². All four are measured and modelled.
+* **Plans the release.** While holding, it predicts the swing's future positions and scores a release at each moment (net, over the barrier, near an enemy, own net, near itself), then lets go on the best one — or escapes by releasing away from the ball when it swings back too close.
+* **Vetoes unsafe actions.** The action it is about to take is simulated first; if it would touch the ball, it tries alternatives and takes the one with the most clearance.
 * **Dodges.** When the ball's flight would come within killing range, it simulates each escape and takes the one with the most clearance.
 * **Holds the ball.** The ball is lethal, so holding it denies the opponent. The bot keeps the rope short and brakes its own drift so the slack rope cannot swing the ball into it.
 * **Knows the arena.** The map's geometry (side walls that stop at the goal mouth, the centre barrier that blocks discs but not the ball, the ramps at the goal mouth) is encoded from the official map and used by the flight model.
 
 ## What it cannot do
 
-* **It cannot reliably throw the ball into the enemy net.** The ball trails the disc on a rope; releasing while it is behind sends it straight through the disc, and the centre ramps stop a ball that is rolled along the floor. The intended technique — get above the ball, grapple it from behind, swing it over your own head and release when it is aimed at their net — is documented in [`docs/engine-facts.md`](docs/engine-facts.md), but the swing-back currently kills the disc before the ball can be lofted. The bot therefore releases only when the flight is provably safe and on target, which in practice is rare.
-* **It does not approach the ball while it sits on the centre spike.** The catch there happens in the air next to the barrier, and the landing is lethal. The bot deliberately waits for the ball to come off the spike.
+* **It cannot reliably throw the ball into the enemy net yet.** The intended technique — super-jump above the ball, grapple it from behind, swing it over your head and release on the upswing — is now modelled (four jump modes, a swing release planner and an escape release), but the engine's weak air control still makes the spike grab lethal, and the release planner's good windows are rare. The bot releases only when the flight is provably safe and on target. The measurements are in [`docs/engine-facts.md`](docs/engine-facts.md).
+* **It still does not grab the ball off the centre spike.** The four ramps beside the spike are closer than the ball, and the engine's weak air control carries a jumping disc into the ball; the super-jump grab is modelled but disabled until that landing is solved. The bot waits for the ball to come off the spike.
 * **It identifies itself by probing.** The game does not say which disc is yours, so the bot holds a key for four ticks and watches which disc accelerates. In a room with more than two players this can pick the wrong disc; the team is then inferred from the kickoff side.
 
 ---
